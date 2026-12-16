@@ -10,7 +10,7 @@ API_KEYS = {
     key: role
     for key, role in (
         item.split(":", 1)
-        for item in os.getenv("IDENTITYGUARD_API_KEYS", "dev-key:admin").split(",")
+        for item in os.getenv("IDENTITYGUARD_API_KEYS", "").split(",")
         if ":" in item
     )
 }
