@@ -1,98 +1,89 @@
 # IdentityGuard
+## Identity Security & Access-Decision Platform
 
-**Enterprise Identity Threat Detection & Response Platform**
+IdentityGuard is a defensive identity-security application for evaluating authentication-related events, applying access policy, recording audit evidence, and exploring workload-identity integrations.
 
-IdentityGuard is a defensive identity-security platform for ingesting authentication telemetry, correlating identity context, detecting risky access patterns, making policy decisions, and preserving tenant-scoped audit evidence.
+The repository contains a FastAPI application, identity and risk evaluation modules, API-key and role-based controls, audit services, backend adapters, documentation, a demo interface, and automated tests. Optional infrastructure integrations must be configured and verified in the target environment; their presence in the codebase does not mean they are active in every deployment.
 
-## Production architecture
-
-```text
-Authentication Event
-        |
-        v
-Tenant + Identity Context
-        |
-        v
-Detection + Risk Engine
-        |
-        v
-Policy Decision: allow / step-up / deny
-        |
-        +----> Security Alert
-        |
-        v
-Tenant-scoped Audit Ledger
-
-Production infrastructure:
-PostgreSQL -> durable application data
-Redis      -> distributed rate limiting
-FastAPI    -> API + policy boundary
-SPIRE      -> workload identity / X.509-SVID
-``` 
-
-## Detection capabilities
-
-- Repeated failed authentication
-- New or unrecognized device
-- Impossible-travel patterns
-- Privilege escalation
-- Suspicious session activity
-
-## Security controls
-
-- API-key authentication with role-based authorization
-- Tenant-scoped event, alert, and audit boundaries
-- Explicit access decision output: allow / step-up / deny
-- Persistent audit ledger
-- Redis-backed distributed rate limiting with safe local fallback
-- PostgreSQL production backend support
-- Trusted-host validation
-- Environment-aware production configuration validation
-- Restricted CORS
-- Security response headers and HSTS in production
-- Optional SPIFFE/SPIRE workload identity
-- X.509 certificate parsing
-- TLS 1.3 mTLS verification boundary
-- Automated CI security and integration testing
-
-## API
-
-| Endpoint | Purpose |
-|---|---|
-| `GET /health` | Liveness check |
-| `GET /ready` | Application readiness check |
-| `POST /api/v1/events/evaluate` | Evaluate an event and return a policy decision |
-| `GET /api/v1/audit/events` | Read the audit ledger |
-| `GET /api/v1/identity/workload` | Report workload identity status |
-
-Protected endpoints require the `X-API-Key` header. Enterprise integrations can send `X-Tenant-ID` to isolate customer/organization telemetry.
-
-## Production configuration
-
-Set these environment variables in the deployment platform:
+## Core workflow
 
 ```text
-ENVIRONMENT=production
-ALLOWED_HOSTS=<your-production-hosts>
-CORS_ORIGINS=<your-approved-origins>
-DATABASE_URL=<managed-postgresql-url>
-REDIS_URL=<managed-redis-url>
+Authentication / Identity Event
+              |
+              v
+      Tenant + Identity Context
+              |
+              v
+       Detection / Risk Rules
+              |
+              v
+    Access Decision: allow / step-up / deny
+              |
+        +-----+------+
+        |            |
+        v            v
+   Security Alert  Audit Record
 ```
 
-Do not commit credentials, API keys, database URLs, or Redis URLs to the repository.
+## Capabilities represented in the codebase
+
+- Authentication-event evaluation and identity context handling
+- Explicit allow / step-up / deny decision model
+- API-key authentication and role-based authorization
+- Tenant-aware event, alert, and audit handling
+- Risk and detection rules for suspicious identity activity
+- Audit ledger and security-event services
+- Rate limiting with optional Redis-backed support
+- Database backend selection, including PostgreSQL support
+- Trusted-host, CORS, and HTTP security configuration
+- Optional SPIFFE/SPIRE workload-identity integration points
+- X.509 certificate parsing and mTLS-related verification logic
+- Automated unit and integration tests
+
+## Repository layout
+
+| Path | Purpose |
+|---|---|
+| `app/api/` | API routes and request dependencies |
+| `app/detection/` | detection rules |
+| `app/models/` | event and context models |
+| `app/services/` | risk, alert, integration, and audit services |
+| `app/` | application configuration, identity, middleware, security |
+| `docs/` | API security, threat model, mTLS, SPIFFE/SPIRE, controls |
+| `tests/` | automated tests |
+| `demo/` | browser demo assets |
+
+## Technology
+
+- Python
+- FastAPI
+- PostgreSQL adapter and SQLite/local backend support
+- Optional Redis rate limiting
+- Optional SPIFFE/SPIRE workload identity
+- Docker
+- pytest and GitHub Actions
 
 ## Quick start
+
+Create and activate a virtual environment:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+```
+
+Run the development server:
+
+```bash
 uvicorn app.main:app --reload
 ```
 
-Open the API documentation at:
+Open the local API documentation:
 
-`http://127.0.0.1:8000/docs`
+```text
+http://127.0.0.1:8000/docs
+```
 
 Run tests:
 
@@ -100,44 +91,35 @@ Run tests:
 pytest -q
 ```
 
-## SPIFFE/SPIRE
+Review `.env.example`, `app/config.py`, and the deployment documentation before configuring a non-local environment. Never commit real API keys, database credentials, Redis URLs, certificates, or private keys.
 
-Set `SPIFFE_ENDPOINT_SOCKET` to the local SPIRE Agent Workload API socket. IdentityGuard attempts to obtain an X.509-SVID and exposes only its SPIFFE ID through the workload identity endpoint.
+## Optional infrastructure integrations
 
-A manually configured `SPIFFE_ID` is only a development fallback and is **not** cryptographic proof of workload identity.
+For PostgreSQL, Redis, or SPIFFE/SPIRE, follow the relevant configuration and deployment documentation. A configured SPIFFE ID string is not proof of cryptographic workload identity; use a trusted Workload API and validate the certificate chain and trust domain in the deployment environment.
 
-See:
-- `docs/spiffe-spire.md`
-- `docs/mtls.md`
-- `docs/security-controls.md`
-- `docs/api-security.md`
+Relevant documentation:
 
-## Security scope
+- [API security](docs/api-security.md)
+- [Security controls](docs/security-controls.md)
+- [Threat model](docs/threat-model.md)
+- [mTLS notes](docs/mtls.md)
+- [SPIFFE/SPIRE integration](docs/spiffe-spire.md)
+- [Enterprise roadmap](docs/enterprise-roadmap.md)
 
-IdentityGuard is intended for **authorized defensive security monitoring and research**. It does not provide unauthorized access or exploitation functionality.
+## Security scope and limitations
 
-## Product direction
+IdentityGuard is intended for authorized defensive security monitoring, identity-policy experimentation, and engineering research.
 
-IdentityGuard is being developed toward a B2B deployment model: tenant isolation, policy decisions, identity/workload context, auditable security evidence, and integration-ready APIs. Production deployments should use managed infrastructure for the database, secrets, distributed rate limiting, observability, and high availability.
+This repository is not an independent security certification. Production suitability depends on deployment-specific validation of authentication, authorization, tenant isolation, secrets management, TLS termination, database permissions, observability, backups, and failure handling. Automated tests do not replace an external security review.
 
+## Demo
 
-## Live demo
-
-🌐 **IdentityGuard Demo Website:** https://identityguard-p9p1.onrender.com/#top
-
-## Demo & presentation
-
-### 🎥 Demo website video
-
-[Watch the IdentityGuard demo video on Google Drive](https://drive.google.com/file/d/1l2BZVf-hckZ-asqZmkSYa4SMfrEkUpFi/view?usp=drivesdk)
-
-### 📊 Project presentation
-
-[View the IdentityGuard project PPT on Google Drive](https://drive.google.com/file/d/1hivxB-hCFPiW3rz5w0FaCG0hMrn_BmHD/view?usp=drivesdk)
-
+- [IdentityGuard demo](https://identityguard-p9p1.onrender.com/#top)
+- [Demo video](https://drive.google.com/file/d/1l2BZVf-hckZ-asqZmkSYa4SMfrEkUpFi/view?usp=drivesdk)
+- [Project presentation](https://drive.google.com/file/d/1hivxB-hCFPiW3rz5w0FaCG0hMrn_BmHD/view?usp=drivesdk)
 
 ## Author
 
 **Debraj Dutta — The Ghost**
 
-Cybersecurity • Zero-Trust • Identity Security • Security Automation
+Cybersecurity · Identity Security · Zero Trust Concepts · Security Automation
