@@ -73,6 +73,8 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+Configure at least one local API key before starting the server. For example, set `IDENTITYGUARD_API_KEYS` in your untracked `.env` file to a unique value in `key:role` format (roles: `admin`, `analyst`, or `viewer`). The application no longer creates a predictable default admin key. Do not reuse example keys or commit `.env`.
+
 Run the development server:
 
 ```bash
